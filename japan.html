@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Японский кроссворд</title>
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #2c3e50;
+    background-image: url('https://i.pinimg.com/1200x/31/df/75/31df75dd06445076257edc050b55b869.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    user-select: none;
+    -webkit-user-select: none;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(44, 62, 80, 0.85);
+    z-index: -1;
+  }
+
+  /* ========== СТАРТОВЫЙ ЭКРАН ========== */
+  #screen-start {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 500;
+    padding: 20px;
+    text-align: center;
+    background: rgba(11, 29, 58, 0.95);
+    backdrop-filter: blur(5px);
+  }
+  
+  #screen-start h1 {
+    color: #ffd54f;
+    font-size: clamp(24px, 7vw, 36px);
+    margin-bottom: 20px;
+    text-shadow: 0 4px 10px rgba(0,0,0,0.8);
+  }
+  
+  .start-text {
+    /* Убрали градиент, сделали четкий темно-синий фон */
+    background: #0f172a; 
+    border: 3px solid #ffd54f;
+    border-radius: 16px;
+    padding: 20px;
+    max-width: 600px;
+    font-size: clamp(14px, 4vw, 18px);
+    line-height: 1.6;
+    margin-bottom: 30px;
+    text-align: left;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+  }
+  
+  .start-text p { margin-top: 0; margin-bottom: 10px; }
+  .start-text b { color: #ffd54f; }
+
+  /* ========== ИГРОВОЙ ЭКРАН ========== */
+  .content-wrap {
+    position: relative;
+    z-index: 1;
+    display: none; 
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 600px;
+    min-height: 100vh;
+    padding: 20px 10px;
+  }
+
+  h1.game-title {
+    color: #ffd54f;
+    font-size: 26px;
+    text-align: center;
+    margin: 0 0 5px 0;
+    text-shadow: 0 2px 5px rgba(0,0,0,0.8);
+  }
+
+  .level-subtitle {
+    font-size: 20px;
+    color: #fff;
+    margin-bottom: 15px;
+    font-weight: bold;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .btn-back {
+    background: none;
+    border: 2px solid #fff;
+    color: #fff;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: bold;
+    display: none;
+  }
+  .btn-back:active { background: rgba(255,255,255,0.2); }
+
+  .controls {
+    display: flex; gap: 10px; margin-bottom: 15px;
+    flex-wrap: wrap; justify-content: center;
+    min-height: 40px;
+  }
+
+  .btn {
+    border: none; padding: 10px 18px; border-radius: 10px;
+    font-size: 14px; font-weight: bold; cursor: pointer;
+    background-color: #d32f2f; color: #fff;
+    box-shadow: 0 4px 0 #7a1f1f;
+    transition: transform 0.1s, box-shadow 0.1s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a1f1f; }
+  .btn.blue { background-color: #1e88e5; box-shadow: 0 4px 0 #0d47a1; }
+  .btn.blue:active { box-shadow: 0 1px 0 #0d47a1; }
+  
+  .btn-yellow { background-color: #fbc02d; box-shadow: 0 4px 0 #f57f17; color: #333;}
+  .btn-yellow:active { box-shadow: 0 1px 0 #f57f17; }
+  
+  .btn-purple { background-color: #8e24aa; box-shadow: 0 4px 0 #4a148c; }
+  .btn-purple:active { box-shadow: 0 1px 0 #4a148c; }
+
+  .board-container {
+    background-color: #e0e0e0;
+    padding: 10px;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.6), 0 0 0 4px #ffd54f;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+
+  .board-container.won {
+    box-shadow: 0 0 30px 10px rgba(255, 213, 79, 0.8), 0 0 0 4px #ffd54f;
+    transform: scale(1.02);
+  }
+
+  /* БЕЗУПРЕЧНАЯ СЕТКА */
+  .grid {
+    display: grid;
+    grid-template-columns: max-content repeat(var(--cols), var(--cell-size));
+    border-top: 1px solid #9e9e9e;
+    border-left: 1px solid #9e9e9e;
+    background-color: #fff;
+    margin: 0 auto;
+    width: max-content;
+  }
+
+  .corner, .clue-col, .clue-row, .cell {
+    min-width: 0;
+    min-height: 0; 
+    box-sizing: border-box;
+    border-right: 1px solid #9e9e9e;
+    border-bottom: 1px solid #9e9e9e;
+    overflow: hidden;
+  }
+
+  .corner { 
+    background-color: #f5f5f5;
+    font-size: 10px;
+    font-weight: 900;
+    color: #888;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: var(--cell-size);
+  }
+  
+  .clue-col, .clue-row {
+    background-color: #f5f5f5;
+    color: #333;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+  }
+  
+  .clue-col { 
+    flex-direction: column;
+    justify-content: flex-end;
+    font-size: 10px;
+    padding-bottom: 4px;
+    width: var(--cell-size);
+  }
+  .clue-col span { line-height: 1.1; display: block; }
+
+  .clue-row { 
+    justify-content: flex-end;
+    padding: 0 6px;
+    font-size: 12px; 
+    white-space: nowrap;
+    min-width: 42px;
+    height: var(--cell-size);
+  }
+
+  .cell {
+    background-color: #fff;
+    cursor: pointer;
+    transition: background-color 0.1s;
+    width: var(--cell-size);
+    height: var(--cell-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .cell.filled.lvl1 { background-color: #ff8c00; }
+  .cell.filled.lvl2 { background-color: #8b4513; }
+  .cell.filled.lvl3 { background-color: #a0d8ef; }
+  
+  .cell.hint-flash {
+    animation: flash 1s ease-out;
+  }
+  @keyframes flash {
+    0% { background-color: #66bb6a; }
+    100% { background-color: inherit; }
+  }
+
+  .clue-col.done, .clue-row.done {
+    background-color: #a5d6a7;
+    color: #1b5e20;
+  }
+
+  /* Окно победы */
+  .win-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .win-overlay.show { display: flex; opacity: 1; }
+  .win-overlay h2 { color: #ffd54f; font-size: 28px; margin: 0 0 10px 0; text-shadow: 0 2px 10px rgba(255,213,79,0.5); text-align: center; padding: 0 10px;}
+  .win-overlay .big-emoji { font-size: 80px; margin-bottom: 10px; animation: bounce 1s infinite alternate; }
+  @keyframes bounce {
+    from { transform: translateY(0); }
+    to { transform: translateY(-20px); }
+  }
+
+  .btn-next-level {
+    background-color: #4caf50;
+    box-shadow: 0 4px 0 #2e7d32;
+    margin-top: 20px;
+    font-size: 18px;
+    padding: 15px 30px;
+    display: none; 
+    animation: pulse-green 1.5s infinite;
+  }
+  .btn-next-level:active { box-shadow: 0 1px 0 #2e7d32; transform: scale(0.95); }
+  
+  @keyframes pulse-green {
+    0% { transform: scale(1); box-shadow: 0 4px 0 #2e7d32, 0 0 0 0 rgba(76, 175, 80, 0.7); }
+    70% { transform: scale(1.05); box-shadow: 0 4px 0 #2e7d32, 0 0 0 15px rgba(76, 175, 80, 0); }
+    100% { transform: scale(1); box-shadow: 0 4px 0 #2e7d32, 0 0 0 0 rgba(76, 175, 80, 0); }
+  }
+
+  /* ФИНАЛЬНЫЙ ЭКРАН */
+  .final-screen {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(11, 29, 58, 0.7); 
+    backdrop-filter: blur(4px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    transition: opacity 1.5s ease-in-out;
+    text-align: center;
+    padding: 20px;
+  }
+  .final-screen.show { display: flex; opacity: 1; }
+  
+  .final-screen h1 { 
+    font-size: clamp(32px, 8vw, 48px); 
+    color: #ffd54f; 
+    text-shadow: 0 4px 15px rgba(0,0,0,0.9), 0 0 20px rgba(255,213,79,0.5); 
+    margin-bottom: 20px;
+    animation: floatText 3s ease-in-out infinite;
+  }
+  .final-screen p { 
+    font-size: clamp(18px, 5vw, 24px); 
+    color: #fff; 
+    max-width: 600px; 
+    line-height: 1.6; 
+    font-weight: bold;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    margin-bottom: 40px;
+  }
+
+  @keyframes floatText {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  /* ПАНЕЛЬ ПРАВИЛ СПРАВА */
+  .rules-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    z-index: 599;
+  }
+  .rules-overlay.show { display: block; }
+
+  .rules-panel {
+    position: fixed;
+    top: 0;
+    right: -100%;
+    width: 280px;
+    height: 100vh;
+    background: #1e293b;
+    border-left: 4px solid #ffd54f;
+    padding: 20px;
+    transition: right 0.3s ease-in-out;
+    z-index: 600;
+    overflow-y: auto;
+    box-shadow: -10px 0 30px rgba(0,0,0,0.8);
+  }
+  .rules-panel.show { right: 0; }
+  
+  .rules-panel h2 { color: #ffd54f; margin-top: 0; text-align: center; }
+  .rules-panel ol { margin: 10px 0 20px 20px; padding: 0; line-height: 1.6; font-size: 15px; }
+  .rules-panel li { margin-bottom: 8px; }
+  .rules-tip {
+    background: rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+
+  .toast {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    background: #ffd54f; color: #333; padding: 12px 24px;
+    border-radius: 20px; font-size: 15px; font-weight: bold;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 200;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  }
+  .toast.show { opacity: 1; }
+
+  .fireworks-container {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 150;
+    overflow: hidden;
+  }
+  .fw-particle {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 1;
+    animation: explode var(--dur) ease-out forwards;
+  }
+  @keyframes explode {
+    0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+  }
+
+  .snow-container {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .snowflake {
+    position: absolute;
+    top: -10px;
+    color: #fff;
+    font-size: 1em;
+    font-family: Arial;
+    text-shadow: 0 0 5px rgba(255,255,255,0.8);
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0% { transform: translateY(0) rotate(0deg) translateX(0); }
+    100% { transform: translateY(105vh) rotate(360deg) translateX(30px); }
+  }
+</style>
+</head>
+<body>
+
+  <div class="snow-container" id="snow-container"></div>
+  <div class="fireworks-container" id="fireworks"></div>
+
+  <!-- СТАРТОВЫЙ ЭКРАН -->
+  <div id="screen-start">
+    <h1>Головоломка для самых любознательных</h1>
+    <div class="start-text">
+      <p>Если ты любишь рисовать, то этот кроссворд для тебя. Тут нет слов, тут надо закрашивать ячейки и увидишь картинку.</p>
+      <p>Этот называется японский кроссворд. <b>Давай пробовать!</b></p>
+      <p>Снеговик приготовил для тебя три картинки. Узнай, кто за ними спрятался.</p>
+    </div>
+    <button class="btn btn-yellow" style="font-size: 20px; padding: 15px 40px;" onclick="startGame()">Начать игру ▶</button>
+  </div>
+
+  <!-- ИГРОВОЙ ЭКРАН -->
+  <div class="content-wrap" id="content-wrap">
+    <h1 class="game-title">Японский кроссворд</h1>
+
+    <div class="level-subtitle" id="title">
+      <button class="btn-back" id="btn-back" onclick="goBack()">⬅️</button>
+      <span id="title-text">Уровень 1: Котик (10×10)</span>
+    </div>
+
+    <div class="controls" id="main-controls">
+      <!-- Кнопки вставляются через JS -->
+    </div>
+
+    <div class="board-container" id="board-container">
+      <div class="grid" id="grid"></div>
+    </div>
+  </div>
+
+  <!-- ПАНЕЛЬ ПРАВИЛ СПРАВА -->
+  <div class="rules-overlay" id="rules-overlay" onclick="closeRules()"></div>
+  <div class="rules-panel" id="rules-panel">
+    <h2>Как играть?</h2>
+    <ol>
+      <li>Цифры слева и сверху показывают, сколько клеток нужно закрасить <b>подряд</b>.</li>
+      <li>Если цифр несколько (например, 1, 2), между ними обязательно должен быть <b>пропуск</b> (пустая клетка).</li>
+      <li>Нажимай на клетку, чтобы закрасить её. Нажми ещё раз, чтобы стереть.</li>
+    </ol>
+    <div class="rules-tip">
+      💡 <b>Совет 1:</b> Начинай разгадывать с самых больших чисел!<br>
+      💡 <b>Совет 2:</b> Чаще всего картинки в японских кроссвордах <b>симметричны</b>.<br>
+      ✅ Когда строка или столбец разгаданы верно, их номера <b>загорятся зелёным</b>.
+    </div>
+    <button class="btn btn-blue" style="margin: 0 auto; width: 100%; justify-content: center;" onclick="closeRules()">Понятно!</button>
+  </div>
+
+  <div class="win-overlay" id="win-overlay">
+    <div class="big-emoji" id="win-emoji">🐱</div>
+    <h2>Уровень пройден!</h2>
+    <button class="btn btn-next-level" id="btn-next-level">Идем дальше? ➡️</button>
+  </div>
+
+  <div class="final-screen" id="final-screen">
+    <h1>🎉 С Новым Годом! 🎉</h1>
+    <p>Пусть новый год принесёт много радости, волшебства и исполнения желаний!<br>Желаю тебе новых ярких побед и открытий. Ты настоящий мастер кроссвордов!</p>
+    <button class="btn btn-yellow" style="font-size: 18px; padding: 14px 28px;" onclick="restartGame()">Играть снова 🔄</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const LEVELS = [
+    {
+      title: "Уровень 1: Котик (10×10)",
+      emoji: "🐱",
+      cellSize: 34, 
+      cssClass: "lvl1",
+      solution: [
+        [0,0,1,0,0,0,0,1,0,0],
+        [0,1,1,1,0,0,1,1,1,0],
+        [0,1,1,1,1,1,1,1,1,0],
+        [0,1,1,1,1,1,1,1,1,0],
+        [1,1,0,1,1,1,1,0,1,1],
+        [1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,0,1,1,0,1,1,1],
+        [0,1,1,1,0,0,1,1,1,0],
+        [0,0,1,1,1,1,1,1,0,0],
+        [0,0,0,0,1,1,0,0,0,0]
+      ]
+    },
+    {
+      title: "Уровень 2: Лошадь (15×15)",
+      emoji: "🐴",
+      cellSize: 26, 
+      cssClass: "lvl2",
+      solution: [
+        [0,0,0,0,0,0,0,1,1,1,1,0,0,0,0],
+        [0,0,0,0,0,0,1,1,1,1,1,1,0,0,0],
+        [0,0,0,0,0,1,1,1,0,0,1,1,1,0,0],
+        [0,0,0,0,1,1,1,0,0,0,0,1,1,1,0],
+        [0,0,0,1,1,1,0,0,0,0,0,0,1,1,1],
+        [0,0,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
+        [0,1,1,1,1,1,1,1,1,1,1,1,0,0,0],
+        [0,0,1,1,1,1,1,1,1,1,1,0,0,0,0],
+        [0,0,0,1,1,1,1,1,1,1,0,0,0,0,0],
+        [0,0,0,1,1,0,1,1,0,1,1,0,0,0,0],
+        [0,0,0,1,1,0,1,1,0,1,1,0,0,0,0],
+        [0,0,1,1,1,0,1,1,0,1,1,1,0,0,0]
+      ]
+    },
+    {
+      title: "Уровень 3: Козлик (15×15)",
+      emoji: "🐐",
+      cellSize: 24, 
+      cssClass: "lvl3",
+      solution: [
+        [0,0,1,1,0,0,0,0,0,0,0,1,1,0,0],
+        [0,0,1,1,1,0,0,0,0,0,1,1,1,0,0],
+        [0,0,1,0,1,1,0,0,0,1,1,0,1,0,0],
+        [0,1,1,1,1,1,1,0,1,1,1,1,1,1,0],
+        [0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+        [1,1,0,0,1,1,1,1,1,1,1,1,0,1,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+        [0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],
+        [0,0,0,1,1,0,1,1,1,0,1,1,0,0,0],
+        [0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],
+        [0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],
+        [0,0,0,0,1,1,1,0,1,1,1,0,0,0,0],
+        [0,0,0,1,1,1,0,0,0,1,1,1,0,0,0],
+        [0,0,0,1,1,0,0,0,0,0,1,1,0,0,0]
+      ]
+    }
+  ];
+
+  let currentLevelIndex = 0;
+  let ROWS = 0;
+  let COLS = 0;
+  let SOLUTION = [];
+  let gridState = [];
+  let isWon = false;
+  
+  let completedLevels = new Set(); 
+
+  const gridEl = document.getElementById('grid');
+  const boardContainer = document.getElementById('board-container');
+  const winOverlay = document.getElementById('win-overlay');
+  const finalScreen = document.getElementById('final-screen');
+  const toastEl = document.getElementById('toast');
+  const fireworksEl = document.getElementById('fireworks');
+  const titleTextEl = document.getElementById('title-text');
+  const btnNextLevel = document.getElementById('btn-next-level');
+  const mainControls = document.getElementById('main-controls');
+  const btnBack = document.getElementById('btn-back');
+  const rulesPanel = document.getElementById('rules-panel');
+  const rulesOverlay = document.getElementById('rules-overlay');
+  
+  const winEmoji = document.getElementById('win-emoji');
+
+  window.startGame = function() {
+    document.getElementById('screen-start').style.display = 'none';
+    document.getElementById('content-wrap').style.display = 'flex';
+    loadLevel(0);
+  }
+
+  window.openRules = function() {
+    rulesPanel.classList.add('show');
+    rulesOverlay.classList.add('show');
+  }
+
+  window.closeRules = function() {
+    rulesPanel.classList.remove('show');
+    rulesOverlay.classList.remove('show');
+  }
+
+  function initSnow() {
+    const container = document.getElementById('snow-container');
+    const flakes = ['❄', '❅', '❆', '·', '*'];
+    for (let i = 0; i < 40; i++) {
+      const flake = document.createElement('div');
+      flake.className = 'snowflake';
+      flake.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+      flake.style.left = Math.random() * 100 + 'vw';
+      flake.style.fontSize = (Math.random() * 12 + 8) + 'px';
+      flake.style.opacity = Math.random() * 0.6 + 0.4;
+      flake.style.animationDuration = (Math.random() * 5 + 5) + 's';
+      flake.style.animationDelay = (Math.random() * 5) + 's';
+      container.appendChild(flake);
+    }
+  }
+
+  function getClues(line) {
+    let clues = [], count = 0;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === 1) count++;
+      else if (count > 0) { clues.push(count); count = 0; }
+    }
+    if (count > 0) clues.push(count);
+    return clues; 
+  }
+
+  let colClues = [], rowClues = [];
+
+  function generateClues() {
+    colClues = []; rowClues = [];
+    for (let i = 0; i < COLS; i++) {
+      let col = [];
+      for (let j = 0; j < ROWS; j++) col.push(SOLUTION[j][i]);
+      colClues.push(getClues(col));
+    }
+    for (let j = 0; j < ROWS; j++) {
+      rowClues.push(getClues(SOLUTION[j]));
+    }
+  }
+
+  function render() {
+    gridEl.innerHTML = '';
+    
+    boardContainer.className = 'board-container';
+    if (isWon) boardContainer.classList.add('won');
+
+    const levelData = LEVELS[currentLevelIndex];
+    const cs = levelData.cellSize;
+
+    gridEl.style.setProperty('--cols', COLS);
+    gridEl.style.setProperty('--cell-size', cs + 'px');
+    
+    const corner = document.createElement('div');
+    corner.className = 'corner';
+    corner.textContent = `${COLS}×${ROWS}`;
+    gridEl.appendChild(corner);
+
+    for (let c = 0; c < COLS; c++) {
+      const el = document.createElement('div');
+      el.className = 'clue-col';
+      el.id = 'c-clue-' + c;
+      
+      if (colClues[c].length > 0) {
+        colClues[c].forEach(num => {
+          const span = document.createElement('span');
+          span.textContent = num;
+          el.appendChild(span);
+        });
+      }
+      gridEl.appendChild(el);
+    }
+
+    for (let r = 0; r < ROWS; r++) {
+      const clueRow = document.createElement('div');
+      clueRow.className = 'clue-row';
+      clueRow.id = 'r-clue-' + r;
+      
+      if (rowClues[r].length > 0) {
+        const span = document.createElement('span');
+        span.textContent = rowClues[r].join(', '); 
+        clueRow.appendChild(span); 
+      }
+      gridEl.appendChild(clueRow);
+
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.id = `cell-${r}-${c}`;
+        
+        if (gridState[r][c] === 1) {
+          cell.classList.add('filled');
+          cell.classList.add(levelData.cssClass);
+        }
+        
+        cell.addEventListener('pointerdown', () => handleCellClick(r, c));
+        gridEl.appendChild(cell);
+      }
+    }
+    updateClues();
+  }
+
+  function handleCellClick(r, c) {
+    if (isWon) return;
+    gridState[r][c] = gridState[r][c] === 1 ? 0 : 1;
+    render();
+    checkWin();
+  }
+
+  function updateClues() {
+    for (let c = 0; c < COLS; c++) {
+      let isDone = true;
+      for (let r = 0; r < ROWS; r++) {
+        if ((gridState[r][c] === 1) !== (SOLUTION[r][c] === 1)) { isDone = false; break; }
+      }
+      const el = document.getElementById('c-clue-' + c);
+      el.classList.toggle('done', isDone);
+    }
+
+    for (let r = 0; r < ROWS; r++) {
+      let isDone = true;
+      for (let c = 0; c < COLS; c++) {
+        if ((gridState[r][c] === 1) !== (SOLUTION[r][c] === 1)) { isDone = false; break; }
+      }
+      const el = document.getElementById('r-clue-' + r);
+      el.classList.toggle('done', isDone);
+    }
+  }
+
+  function attachHintListener() {
+    const btn = document.getElementById('btn-hint');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        if (isWon) return;
+        
+        let emptyCells = [];
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (SOLUTION[r][c] === 1 && gridState[r][c] === 0) {
+              emptyCells.push({r, c});
+            }
+          }
+        }
+        
+        if (emptyCells.length > 0) {
+          const randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+          const cellEl = document.getElementById(`cell-${randomCell.r}-${randomCell.c}`);
+          
+          cellEl.classList.add('hint-flash');
+          setTimeout(() => {
+            cellEl.classList.remove('hint-flash');
+          }, 1000);
+          
+          showToast('Посмотри на зеленую клетку!');
+        } else {
+          showToast('Кажется, всё уже закрашено верно!');
+        }
+      });
+    }
+  }
+
+  function checkWin() {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if ((gridState[r][c] === 1) !== (SOLUTION[r][c] === 1)) return;
+      }
+    }
+    
+    isWon = true;
+    completedLevels.add(currentLevelIndex); 
+    render(); 
+    
+    startGrandFireworks();
+    playJingleBells();
+    
+    winEmoji.textContent = LEVELS[currentLevelIndex].emoji;
+    
+    mainControls.style.display = 'none';
+    winOverlay.classList.add('show');
+    
+    if (currentLevelIndex === LEVELS.length - 1) {
+      btnNextLevel.style.display = 'none';
+      
+      setTimeout(() => {
+        winOverlay.classList.remove('show');
+        document.querySelector('.content-wrap').style.display = 'none';
+        finalScreen.classList.add('show');
+        startGrandFireworks();
+      }, 4000);
+      
+    } else {
+      btnNextLevel.style.display = 'flex';
+    }
+  }
+
+  function loadLevel(index) {
+    currentLevelIndex = index;
+    const levelData = LEVELS[index];
+    SOLUTION = levelData.solution;
+    ROWS = SOLUTION.length;
+    COLS = SOLUTION[0].length;
+    
+    winOverlay.classList.remove('show');
+    finalScreen.classList.remove('show');
+    document.querySelector('.content-wrap').style.display = 'flex';
+    mainControls.style.display = 'flex';
+    
+    titleTextEl.textContent = levelData.title;
+    
+    if (index === 0) {
+      btnBack.style.display = 'none';
+    } else {
+      btnBack.style.display = 'block'; 
+    }
+
+    if (completedLevels.has(index)) {
+      gridState = SOLUTION.map(row => [...row]);
+      isWon = true;
+      
+      mainControls.innerHTML = `
+        <button class="btn blue" onclick="replayLevel()">Заново 🔄</button>
+        <button class="btn btn-next-level" style="display:flex; margin-top:0;" onclick="goForward()">Идем дальше? ➡️</button>
+        <button class="btn btn-purple" onclick="openRules()">📖 Правила</button>
+      `;
+    } else {
+      gridState = Array(ROWS).fill(null).map(() => Array(COLS).fill(0));
+      isWon = false;
+      
+      mainControls.innerHTML = `
+        <button class="btn btn-yellow" id="btn-hint">💡 Подсказка</button>
+        <button class="btn blue" onclick="replayLevel()">Стереть всё</button>
+        <button class="btn btn-purple" onclick="openRules()">📖 Правила</button>
+      `;
+    }
+
+    attachHintListener();
+    generateClues();
+    render();
+  }
+
+  window.replayLevel = function() {
+    completedLevels.delete(currentLevelIndex); 
+    loadLevel(currentLevelIndex);
+  };
+
+  window.goForward = function() {
+    if (currentLevelIndex < LEVELS.length - 1) {
+      loadLevel(currentLevelIndex + 1);
+    }
+  };
+
+  window.goBack = function() {
+    if (currentLevelIndex > 0) {
+      loadLevel(currentLevelIndex - 1);
+    }
+  };
+
+  btnNextLevel.addEventListener('click', () => {
+    winOverlay.classList.remove('show');
+    loadLevel(currentLevelIndex + 1);
+  });
+
+  window.restartGame = function() {
+    completedLevels.clear();
+    document.querySelector('.content-wrap').style.display = 'flex';
+    loadLevel(0);
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 2500);
+  }
+
+  function startGrandFireworks() {
+    const colors = ['#ff4d4d', '#ffd54f', '#4dff88', '#4dd2ff', '#d94dff', '#ffffff', '#ff8c00', '#00ced1'];
+    for (let i = 0; i < 30; i++) {
+      setTimeout(() => {
+        createFireworkBurst(colors);
+        if (i % 3 === 0) setTimeout(() => createFireworkBurst(colors), 50);
+      }, i * 150 + Math.random() * 100);
+    }
+  }
+
+  function createFireworkBurst(colors) {
+    const x = Math.random() * window.innerWidth;
+    const y = Math.random() * (window.innerHeight * 0.7) + 50;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    
+    for (let i = 0; i < 60; i++) {
+      const p = document.createElement('div');
+      p.className = 'fw-particle';
+      
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 200 + 50;
+      
+      const dx = Math.cos(angle) * speed;
+      const dy = Math.sin(angle) * speed;
+      const dur = Math.random() * 0.8 + 0.8;
+      
+      p.style.left = x + 'px';
+      p.style.top = y + 'px';
+      p.style.backgroundColor = color;
+      p.style.boxShadow = `0 0 12px ${color}, 0 0 4px #fff`;
+      p.style.setProperty('--dx', dx + 'px');
+      p.style.setProperty('--dy', dy + 'px');
+      p.style.setProperty('--dur', dur + 's');
+      
+      const size = Math.random() * 5 + 3;
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      
+      fireworksEl.appendChild(p);
+      setTimeout(() => p.remove(), dur * 1000);
+    }
+  }
+
+  function playJingleBells() {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      const ctx = new AudioContext();
+      const notes = [
+        {f: 659.25, d: 0.2}, {f: 659.25, d: 0.2}, {f: 659.25, d: 0.4},
+        {f: 659.25, d: 0.2}, {f: 659.25, d: 0.2}, {f: 659.25, d: 0.4},
+        {f: 659.25, d: 0.2}, {f: 783.99, d: 0.2}, {f: 523.25, d: 0.3}, {f: 587.33, d: 0.2}, {f: 659.25, d: 0.6}
+      ];
+      let time = ctx.currentTime;
+      notes.forEach(note => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = note.f;
+        gain.gain.setValueAtTime(0, time);
+        gain.gain.linearRampToValueAtTime(0.3, time + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + note.d);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(time);
+        osc.stop(time + note.d);
+        time += note.d;
+      });
+    } catch (e) {}
+  }
+
+  initSnow();
+</script>
+</body>
+</html>
